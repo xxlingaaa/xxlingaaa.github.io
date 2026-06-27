@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🐻 小熊账本 · 追星版</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'PingFang SC', 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background: #dceaf3;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+
+        .phone {
+            max-width: 420px;
+            width: 100%;
+            height: 780px;
+            background: #f0f8ff;
+            border-radius: 36px;
+            box-shadow: 0 20px 60px rgba(91, 176, 212, 0.25);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 3px solid #b3dff5;
+            position: relative;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #a8d8f0, #c5e8f7);
+            padding: 14px 18px 10px;
+            text-align: center;
+            flex-shrink: 0;
+            position: relative;
+        }
+        .header h1 {
+            font-size: 18px;
+            color: #2c6e8f;
+            font-weight: 700;
+        }
+        .header .sub {
+            font-size: 10px;
+            color: #4a8aaa;
+            margin-top: 1px;
+        }
+        .header .bear-icon {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 24px;
+        }
+        .header .back-btn {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 20px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            color: #2c6e8f;
+            display: none;
+        }
+
+        .page-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 14px 8px;
+            scroll-behavior: smooth;
+        }
+        .page-container::-webkit-scrollbar {
+            width: 3px;
+        }
+        .page-container::-webkit-scrollbar-thumb {
+            background: #b3dff5;
+            border-radius: 10px;
+        }
+
+        .page {
+            display: none;
+            animation: fadeUp 0.3s ease;
+        }
+        .page.active {
+            display: block;
+        }
+
+        .sub-page {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #f0f8ff;
+            z-index: 50;
+            border-radius: 36px;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .sub-page.active {
+            display: flex;
+        }
+        .sub-page .sub-header {
+            background: linear-gradient(135deg, #a8d8f0, #c5e8f7);
+            padding: 14px 18px 10px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+        }
+        .sub-page .sub-header .back {
+            font-size: 22px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            color: #2c6e8f;
+        }
+        .sub-page .sub-header .title {
+            font-size: 17px;
+            font-weight: 700;
+            color: #2c6e8f;
+        }
+        .sub-page .sub-header .action {
+            font-size: 22px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            color: #2c6e8f;
+        }
+        .sub-page .sub-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 18px;
+        }
+
+        @keyframes fadeUp {
+            0% { opacity: 0; transform: translateY(8px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== 底部导航 - 添加动画 ===== */
+        .bottom-nav {
+            display: flex;
+            background: #ffffff;
+            border-top: 2px solid #d4ecf7;
+            flex-shrink: 0;
+            padding: 4px 0 8px;
+            border-radius: 0 0 36px 36px;
+            position: relative;
+            z-index: 60;
+        }
+        .nav-item {
+            flex: 1;
+            text-align: center;
+            padding: 2px 0;
+            font-size: 10px;
+            color: #8ab3c9;
+            cursor: pointer;
+            border: none;
+            background: none;
+            position: relative;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s;
+        }
+        .nav-item .nav-icon {
+            font-size: 20px;
+            display: block;
+            line-height: 1.2;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), display 0.2s;
+        }
+        .nav-item.active {
+            color: #2c7fa0;
+            font-weight: 600;
+        }
+        .nav-item.active::after {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 22px;
+            height: 3px;
+            background: #5bb0d4;
+            border-radius: 4px;
+        }
+
+        /* 点击动画类 */
+        .nav-item.bounce {
+            transform: translateY(-6px) scale(1.08);
+            color: #2c7fa0;
+        }
+        .nav-item.bounce .nav-icon {
+            transform: rotate(-8deg) scale(1.15);
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(4px);
+            border-radius: 20px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 12px rgba(135, 206, 235, 0.10);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        .card-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #2c6e8f;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .form-row .field {
+            flex: 1;
+            min-width: 70px;
+        }
+        .form-row .field label {
+            font-size: 9px;
+            font-weight: 600;
+            color: #5a8ca8;
+            display: block;
+            margin-bottom: 2px;
+        }
+        input, select, .btn {
+            padding: 8px 10px;
+            border-radius: 14px;
+            border: 1.5px solid #d4ecf7;
+            font-size: 12px;
+            width: 100%;
+            background: white;
+            transition: 0.2s;
+        }
+        input:focus, select:focus {
+            border-color: #7ec8e3;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(94, 185, 219, 0.12);
+        }
+        .btn {
+            background: linear-gradient(135deg, #7ec8e3, #5bb0d4);
+            color: white;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            padding: 8px 14px;
+            border-radius: 30px;
+            font-size: 12px;
+            transition: 0.2s;
+            text-align: center;
+        }
+        .btn:hover {
+            transform: scale(0.97);
+        }
+        .btn-pink {
+            background: linear-gradient(135deg, #f9b8c8, #f09bb0);
+        }
+        .btn-danger {
+            background: #f5c8c8;
+            color: #7a3a3a;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 2px solid #b3dff5;
+            color: #4a8aaa;
+        }
+
+        .num {
+            font-size: 22px;
+            font-weight: 800;
+            color: #1e5f7a;
+        }
+        .num.negative {
+            color: #d97a7a;
+        }
+        .num.small {
+            font-size: 18px;
+        }
+
+        .budget-bar {
+            background: #e2edf5;
+            border-radius: 40px;
+            height: 18px;
+            overflow: hidden;
+            margin: 6px 0;
+        }
+        .budget-fill {
+            height: 100%;
+            border-radius: 40px;
+            transition: 0.4s;
+            width: 0%;
+            background: linear-gradient(90deg, #7ec8e3, #5bb0d4);
+        }
+        .budget-fill.danger {
+            background: linear-gradient(90deg, #f9b8b8, #f09b9b);
+        }
+        .budget-fill.warning {
+            background: linear-gradient(90deg, #f9d8a8, #f0c89b);
+        }
+        .star-budget-bar {
+            background: #f0e6f5;
+            border-radius: 40px;
+            height: 14px;
+            overflow: hidden;
+            margin: 4px 0;
+        }
+        .star-budget-fill {
+            height: 100%;
+            border-radius: 40px;
+            transition: 0.4s;
+            width: 0%;
+            background: linear-gradient(90deg, #f0a8c8, #e88ab8);
+        }
+
+        .balance-box {
+            background: linear-gradient(135deg, #fde8f0, #f8d8e8);
+            border-radius: 16px;
+            padding: 10px 14px;
+            text-align: center;
+            margin: 8px 0;
+        }
+
+        .record-item {
+            background: #f5faff;
+            border-radius: 14px;
+            padding: 8px 12px;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #7ec8e3;
+            font-size: 12px;
+        }
+        .record-item.income {
+            border-left-color: #7ec8e3;
+        }
+        .record-item.expense {
+            border-left-color: #f0a8b8;
+        }
+        .record-item .del {
+            background: none;
+            border: none;
+            color: #c0c0c0;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .record-item .del:hover {
+            color: #d97a7a;
+        }
+
+        .flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .text-sm {
+            font-size: 11px;
+            color: #6a8aa0;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .mt-6 { margin-top: 6px; }
+        .mb-6 { margin-bottom: 6px; }
+        .gap-6 { gap: 6px; }
+
+        /* 头像选择 */
+        .avatar-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin: 6px 0;
+        }
+        .avatar-option {
+            font-size: 32px;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 30px;
+            border: 3px solid transparent;
+            transition: 0.2s;
+            background: #f0f8ff;
+        }
+        .avatar-option:hover {
+            transform: scale(1.1);
+            background: #e0f0f8;
+        }
+        .avatar-option.selected {
+            border-color: #5bb0d4;
+            background: #d4ecf7;
+        }
+
+        /* 日记 */
+        .diary-entry {
+            background: #fafffe;
+            border-radius: 14px;
+            padding: 10px 12px;
+            margin-bottom: 6px;
+            border: 1px solid #d4ecf7;
+            font-size: 12px;
+        }
+        .diary-entry .diary-meta {
+            font-size: 10px;
+            color: #8ab3c9;
+            display: flex;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+        .diary-entry .diary-text {
+            color: #2c4e6e;
+            line-height: 1.5;
+        }
+        .diary-entry .del {
+            background: none;
+            border: none;
+            color: #c0c0c0;
+            font-size: 12px;
+            cursor: pointer;
+            float: right;
+        }
+        .diary-entry .privacy-tag {
+            font-size: 9px;
+            background: #e8f4fd;
+            border-radius: 30px;
+            padding: 1px 10px;
+            color: #2c6e8f;
+            display: inline-block;
+        }
+
+        /* 日历 */
+        .schedule-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px;
+            margin: 6px 0;
+        }
+        .schedule-grid .day {
+            background: #f5faff;
+            border-radius: 30px;
+            padding: 6px 2px;
+            text-align: center;
+            font-size: 10px;
+            color: #4a6a7a;
+            cursor: pointer;
+            border: 1px solid transparent;
+            min-height: 38px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.2;
+            transition: 0.2s;
+        }
+        .schedule-grid .day.has-event {
+            border-color: #5bb0d4;
+            background: #e8f4fd;
+            font-weight: 600;
+            color: #1e5f7a;
+        }
+        .schedule-grid .day .event-text {
+            font-size: 7px;
+            color: #3a7a9a;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .schedule-grid .day-label {
+            font-size: 8px;
+            color: #8ab3c9;
+        }
+
+        /* 模态框 */
+        .modal-overlay {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.3);
+            z-index: 100;
+            border-radius: 36px;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.show {
+            display: flex;
+        }
+        .modal-box {
+            background: white;
+            border-radius: 28px;
+            padding: 20px 24px;
+            max-width: 340px;
+            width: 90%;
+            max-height: 75%;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        }
+        .modal-box h3 {
+            color: #2c6e8f;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        .modal-box .close {
+            float: right;
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: #8ab3c9;
+        }
+
+        .mood-grid, .weather-grid {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .mood-grid .mood, .weather-grid .w {
+            font-size: 24px;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 30px;
+            border: 2px solid transparent;
+            transition: 0.2s;
+        }
+        .mood-grid .mood:hover, .weather-grid .w:hover {
+            transform: scale(1.15);
+        }
+        .mood-grid .mood.selected, .weather-grid .w.selected {
+            border-color: #5bb0d4;
+            background: rgba(91,176,212,0.12);
+        }
+
+        /* 追星墙 */
+        .wall-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 6px;
+            flex-wrap: nowrap;
+        }
+        .wall-row .wall-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #2c6e8f;
+            min-width: 36px;
+            flex-shrink: 0;
+        }
+        .wall-row .wall-input {
+            flex: 1;
+        }
+        .wall-row .wall-input input {
+            padding: 6px 10px;
+            border-radius: 14px;
+            border: 1.5px solid #d4ecf7;
+            font-size: 12px;
+            width: 100%;
+            background: white;
+        }
+        .wall-row .wall-input input:focus {
+            border-color: #7ec8e3;
+            outline: none;
+        }
+        .wall-avatar {
+            display: inline-block;
+            width: 32px;
+            height: 32px;
+            border-radius: 30px;
+            background: #e8f4fd;
+            font-size: 14px;
+            text-align: center;
+            line-height: 32px;
+            cursor: pointer;
+            overflow: hidden;
+            border: 2px solid #d4ecf7;
+            flex-shrink: 0;
+            margin-left: 2px;
+        }
+        .wall-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .wall-display {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #2c6e8f;
+            background: #f5faff;
+            border-radius: 14px;
+            padding: 8px 12px;
+            line-height: 1.8;
+        }
+
+        .wall-msg-item {
+            background: #f5faff;
+            border-radius: 14px;
+            padding: 6px 12px;
+            margin-bottom: 4px;
+            font-size: 12px;
+        }
+        .wall-msg-item .msg-time {
+            font-size: 9px;
+            color: #8ab3c9;
+        }
+
+        /* 性价比 - 在统计页 */
+        .value-item {
+            background: #f5faff;
+            border-radius: 14px;
+            padding: 8px 12px;
+            margin-bottom: 4px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #f0a8c8;
+        }
+        .value-item .stars-btn {
+            cursor: pointer;
+            font-size: 16px;
+            padding: 2px 2px;
+            border-radius: 30px;
+            border: none;
+            background: transparent;
+            transition: 0.2s;
+            color: #f5a0b0;
+        }
+        .value-item .stars-btn:hover {
+            transform: scale(1.3);
+        }
+        .value-item .stars-btn.empty {
+            color: #d0d0d0;
+        }
+        .value-item .best {
+            border-left-color: #5bb0d4;
+            background: #e8f4fd;
+        }
+
+        @media (max-width: 440px) {
+            .phone {
+                height: 95vh;
+                border-radius: 24px;
+            }
+            .bottom-nav {
+                border-radius: 0;
+            }
+            .modal-overlay {
+                border-radius: 24px;
+            }
+            .sub-page {
+                border-radius: 24px;
+            }
+            .wall-row {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="phone" id="app">
+
+    <!-- 顶栏 -->
+    <div class="header" id="mainHeader">
+        <button class="back-btn" id="globalBackBtn">‹</button>
+        <h1 id="headerTitle">🧸 追星小熊的账本</h1>
+        <div class="sub" id="headerSub">✧ 追星女的消费贴心小助手 ✧</div>
+        <div class="bear-icon" id="headerBear">🧸</div>
+    </div>
+
+    <!-- 页面容器 -->
+    <div class="page-container" id="pageContainer">
+
+        <!-- ===== 页面1：记账 ===== -->
+        <div class="page active" id="page-home">
+            <div class="card">
+                <div class="card-title">✨ 智能记账</div>
+                <div class="form-row">
+                    <div class="field" style="flex:2;">
+                        <label>🐾 自然语言</label>
+                        <input type="text" id="nlInput" placeholder="生活费2000 / 专辑88追星">
+                    </div>
+                    <div class="field" style="flex:0.6;">
+                        <label>&nbsp;</label>
+                        <button class="btn" id="parseBtn" style="padding:8px 6px;">⚡</button>
+                    </div>
+                </div>
+                <div class="text-sm" style="text-align:center;margin-top:-2px;">试试：买专辑88追星 · 生活费2000 · 兼职赚了150</div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">📝 手动记账</div>
+                <div class="form-row">
+                    <div class="field"><label>💰 金额</label><input type="number" id="amount" placeholder="0"></div>
+                    <div class="field"><label>📅 日期</label><input type="date" id="date"></div>
+                </div>
+                <div class="form-row">
+                    <div class="field"><label>🏷️ 类别</label>
+                        <select id="category">
+                            <optgroup label="🌸 支出">
+                                <option value="餐饮">🍜 餐饮</option>
+                                <option value="交通">🚗 交通</option>
+                                <option value="学习">📚 学习</option>
+                                <option value="娱乐">🎬 娱乐</option>
+                                <option value="住房">🏠 住房</option>
+                                <option value="追星">🌟 追星</option>
+                            </optgroup>
+                            <optgroup label="💵 收入">
+                                <option value="生活费">💵 生活费</option>
+                                <option value="兼职">💼 兼职</option>
+                                <option value="其他收入">🎁 其他</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="field"><label>📌 备注</label><input type="text" id="note" placeholder="可选"></div>
+                    <div class="field"><label>💸 类型</label>
+                        <select id="type">
+                            <option value="expense">支出</option>
+                            <option value="income">收入</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn" id="addBtn" style="width:100%;">+ 添加记录</button>
+            </div>
+
+            <div class="card">
+                <div class="card-title">📋 最近记录</div>
+                <div id="recordList"><div class="text-sm" style="padding:6px 0;">还没有记录呢 🐾</div></div>
+            </div>
+        </div>
+
+        <!-- ===== 页面2：统计 ===== -->
+        <div class="page" id="page-stats">
+            <div class="card">
+                <div class="card-title">📊 支出分类</div>
+                <div style="display:flex;justify-content:center;">
+                    <canvas id="expenseChart" width="180" height="160"></canvas>
+                </div>
+                <div id="statsSummary" class="text-sm text-center mt-6" style="color:#4a7a94;"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">📈 支出趋势</div>
+                <canvas id="trendChart" width="300" height="110"></canvas>
+                <div class="text-sm text-center mt-6" style="color:#6a8aa0;">🐾 点击某日查看详情</div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">💡 追星建议</div>
+                <div id="aiAdvice" style="font-size:12px;color:#2c6e8f;line-height:1.7;"></div>
+                <div id="healthScoreBox" class="mt-6" style="font-weight:700;font-size:14px;"></div>
+            </div>
+
+            <!-- 追星性价比 -->
+            <div class="card">
+                <div class="card-title">🌟 追星性价比</div>
+                <div id="valueDisplay" style="font-size:12px;color:#2c6e8f;line-height:1.8;"></div>
+            </div>
+        </div>
+
+        <!-- ===== 页面3：预算 ===== -->
+        <div class="page" id="page-budget">
+            <div class="card">
+                <div class="card-title">🎯 月度总预算</div>
+                <div class="form-row">
+                    <div class="field"><label>📌 总预算(元)</label><input type="number" id="budgetInput" placeholder="2000"></div>
+                    <div class="field" style="flex:0.5;"><label>&nbsp;</label><button class="btn" id="setBudgetBtn">设置</button></div>
+                </div>
+                <div class="flex"><span>已花 <strong id="totalExpense">0</strong> 元</span><span>预算 <strong id="budgetAmountSpan">0</strong> 元</span></div>
+                <div class="budget-bar"><div class="budget-fill" id="budgetFill"></div></div>
+                <div class="balance-box" style="padding:6px 12px;">
+                    🐾 预算剩余：<span class="num" id="remainingBudget">0</span> 元
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">🌟 追星专项预算</div>
+                <div class="form-row">
+                    <div class="field"><label>🌟 追星预算(元)</label><input type="number" id="starBudgetInput" placeholder="500"></div>
+                    <div class="field" style="flex:0.5;"><label>&nbsp;</label><button class="btn btn-pink" id="setStarBudgetBtn">设置</button></div>
+                </div>
+                <div class="flex"><span>已花 <strong id="starExpense">0</strong> 元</span><span>预算 <strong id="starBudgetSpan">0</strong> 元</span></div>
+                <div class="star-budget-bar"><div class="star-budget-fill" id="starBudgetFill"></div></div>
+                <div class="balance-box" style="padding:6px 12px;">
+                    🎀 追星剩余：<span class="num" id="starRemaining">0</span> 元
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">🧸 本月小结</div>
+                <div class="flex"><span>🌟 追星支出</span><span><strong id="starExpenseDetail">0</strong> 元</span></div>
+                <div class="flex"><span>🍽️ 其他支出</span><span><strong id="otherExpenseDetail">0</strong> 元</span></div>
+                <div class="flex"><span>💵 总收入</span><span><strong id="totalIncome">0</strong> 元</span></div>
+                <div class="balance-box" style="margin-top:6px;">
+                    💰 本月结余：<span class="num" id="monthlyBalance">0</span> 元
+                </div>
+                <div id="abnormalAlert" style="background:#fff0f0;border-radius:14px;padding:8px 12px;color:#b91c1c;display:none;margin-top:6px;font-size:12px;"></div>
+            </div>
+        </div>
+
+        <!-- ===== 页面4：我的 ===== -->
+        <div class="page" id="page-profile">
+            <!-- 个人资料 -->
+            <div class="card" style="text-align:center;">
+                <div id="avatarDisplay" style="font-size:56px;cursor:pointer;display:inline-block;padding:4px 16px;background:#e8f4fd;border-radius:60px;margin-bottom:4px;">🧸</div>
+                <div id="nameDisplay" style="font-size:18px;font-weight:700;color:#2c6e8f;cursor:pointer;">追星小熊</div>
+                <div class="text-sm">🐾 点击头像/名字更换</div>
+                <div id="avatarPicker" style="display:none;margin-top:6px;">
+                    <div class="avatar-grid">
+                        <span class="avatar-option" data-avatar="🧸">🧸</span>
+                        <span class="avatar-option" data-avatar="🐻">🐻</span>
+                        <span class="avatar-option" data-avatar="🐼">🐼</span>
+                        <span class="avatar-option" data-avatar="🐨">🐨</span>
+                        <span class="avatar-option" data-avatar="🐱">🐱</span>
+                        <span class="avatar-option" data-avatar="🦊">🦊</span>
+                        <span class="avatar-option" data-avatar="🐰">🐰</span>
+                        <span class="avatar-option" data-avatar="💜">💜</span>
+                        <span class="avatar-option" data-avatar="✨">✨</span>
+                        <span class="avatar-option" data-avatar="🌸">🌸</span>
+                        <span class="avatar-option" data-avatar="🐟">🐟</span>
+                        <span class="avatar-option" data-avatar="⚡">⚡</span>
+                        <span class="avatar-option" data-avatar="🌙">🌙</span>
+                        <span class="avatar-option" data-avatar="🍁">🍁</span>
+                        <span class="avatar-option" data-avatar="🐥">🐥</span>
+                        <span class="avatar-option" data-avatar="🔔">🔔</span>
+                    </div>
+                </div>
+                <div id="nameEditor" style="display:none;margin-top:6px;">
+                    <input type="text" id="nameInput" placeholder="输入新名字" style="width:70%;display:inline-block;">
+                    <button class="btn" id="saveNameBtn" style="width:auto;display:inline-block;padding:6px 14px;">保存</button>
+                </div>
+            </div>
+
+            <!-- 追星墙 -->
+            <div class="card">
+                <div class="card-title">🧱 追星墙</div>
+                <div class="wall-row">
+                    <span class="wall-label">💗心肝</span>
+                    <div class="wall-input"><input type="text" id="wallBias" placeholder="名字"></div>
+                    <span class="wall-label" style="min-width:20px;">📅</span>
+                    <div class="wall-input" style="flex:0.6;"><input type="text" id="wallJoin" placeholder="入坑时间"></div>
+                    <span class="wall-avatar" id="wallBiasAvatar">📷</span>
+                </div>
+                <div class="wall-row">
+                    <span class="wall-label">💑家产</span>
+                    <div class="wall-input"><input type="text" id="wallCp" placeholder="CP名字"></div>
+                    <span class="wall-label" style="min-width:20px;">📅</span>
+                    <div class="wall-input" style="flex:0.6;"><input type="text" id="wallCpJoin" placeholder="入坑时间"></div>
+                    <span class="wall-avatar" id="wallCpAvatar">📷</span>
+                </div>
+                <div class="wall-row">
+                    <span class="wall-label">🎤</span>
+                    <div class="wall-input"><input type="text" id="wallConcert" placeholder="想去的演唱会"></div>
+                </div>
+                <button class="btn btn-outline" id="saveWallBtn" style="width:100%;padding:6px;margin-top:4px;">💾 保存追星墙</button>
+                <div id="wallDisplay" class="wall-display">🐾 还没有填写追星墙，快来介绍自己吧！</div>
+                <div style="margin-top:8px;">
+                    <div class="flex"><span class="text-sm">📝 同担留言</span></div>
+                    <div id="wallMessages" style="margin-top:4px;"></div>
+                    <div class="form-row" style="margin-top:4px;">
+                        <div class="field"><input type="text" id="wallMsgInput" placeholder="留下应援留言 💗"></div>
+                        <div class="field" style="flex:0.4;"><button class="btn btn-pink" id="wallMsgBtn" style="padding:6px;">💬</button></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 追星日记 -->
+            <div class="card">
+                <div class="card-title">📖 追星日记</div>
+                <button class="btn btn-pink" id="openDiaryBtn" style="width:100%;padding:8px;">📝 打开我的日记</button>
+            </div>
+
+            <!-- 追星行程 -->
+            <div class="card">
+                <div class="card-title">📅 追星行程</div>
+                <div class="form-row">
+                    <div class="field"><input type="text" id="scheduleInput" placeholder="输入行程，如 6.30 抢票"></div>
+                    <div class="field" style="flex:0.3;"><button class="btn btn-pink" id="addScheduleBtn" style="padding:6px;">+</button></div>
+                </div>
+                <div id="scheduleCalendar" style="margin-top:6px;"></div>
+            </div>
+
+            <!-- 数据管理 -->
+            <div class="card">
+                <div class="card-title">⚙️ 数据管理</div>
+                <button class="btn btn-outline" id="exportBtn" style="width:100%;margin-bottom:4px;padding:6px;">📤 导出CSV</button>
+                <button class="btn btn-danger" id="clearAllBtn" style="width:100%;padding:6px;">🗑️ 清空所有数据</button>
+                <div class="text-sm text-center mt-6">🐾 数据只存在你的浏览器中</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 底部导航 ===== -->
+    <div class="bottom-nav">
+        <button class="nav-item active" data-page="page-home"><span class="nav-icon">📝</span>记账</button>
+        <button class="nav-item" data-page="page-stats"><span class="nav-icon">📊</span>统计</button>
+        <button class="nav-item" data-page="page-budget"><span class="nav-icon">🎯</span>预算</button>
+        <button class="nav-item" data-page="page-profile"><span class="nav-icon">🧸</span>我的</button>
+    </div>
+
+    <!-- ===== 日记子页面 ===== -->
+    <div class="sub-page" id="diarySubPage">
+        <div class="sub-header">
+            <button class="back" id="diaryBackBtn">‹</button>
+            <span class="title" id="diarySubTitle">📖 我的追星日记</span>
+            <button class="action" id="diaryAddBtn">➕</button>
+        </div>
+        <div class="sub-body" id="diarySubBody">
+            <div class="text-sm" style="padding:20px 0;text-align:center;">📖 还没有日记，点击右上角➕写一篇吧</div>
+        </div>
+    </div>
+
+    <!-- ===== 写日记子页面 ===== -->
+    <div class="sub-page" id="diaryWriteSubPage">
+        <div class="sub-header">
+            <button class="back" id="diaryWriteBackBtn">‹</button>
+            <span class="title">✏️ 写日记</span>
+            <span style="width:30px;"></span>
+        </div>
+        <div class="sub-body">
+            <div class="form-row">
+                <div class="field" style="flex:1.5;"><input type="text" id="diaryWriteInput" placeholder="今天的心情..."></div>
+            </div>
+            <div class="form-row">
+                <div class="field"><label>😊 心情</label>
+                    <div class="mood-grid" id="diaryWriteMoodGrid">
+                        <span class="mood" data-mood="😍">😍</span>
+                        <span class="mood" data-mood="🥰">🥰</span>
+                        <span class="mood" data-mood="😊">😊</span>
+                        <span class="mood" data-mood="😭">😭</span>
+                        <span class="mood" data-mood="🥺">🥺</span>
+                        <span class="mood" data-mood="💖">💖</span>
+                        <span class="mood" data-mood="🔥">🔥</span>
+                        <span class="mood" data-mood="✨">✨</span>
+                    </div>
+                </div>
+                <div class="field"><label>☀️ 天气</label>
+                    <div class="weather-grid" id="diaryWriteWeatherGrid">
+                        <span class="w" data-weather="☀️">☀️</span>
+                        <span class="w" data-weather="⛅">⛅</span>
+                        <span class="w" data-weather="☁️">☁️</span>
+                        <span class="w" data-weather="🌧️">🌧️</span>
+                        <span class="w" data-weather="❄️">❄️</span>
+                        <span class="w" data-weather="🌤️">🌤️</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="field"><label>🔒 权限</label>
+                    <select id="diaryWritePrivacy">
+                        <option value="公开">🌍 公开</option>
+                        <option value="私密">🔒 私密</option>
+                    </select>
+                </div>
+                <div class="field" style="flex:0.3;"><button class="btn btn-pink" id="diaryWriteSaveBtn" style="padding:6px;">💾</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 通用模态框 ===== -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-box">
+            <button class="close" id="modalClose">✕</button>
+            <h3 id="modalTitle">📅 行程详情</h3>
+            <div id="modalBody" style="font-size:13px;color:#2c4e6e;"></div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // ============================================================
+    //  数据
+    // ============================================================
+    let transactions = [];
+    let monthlyBudget = 1500;
+    let starBudget = 0;
+    let chartInstance = null;
+    let trendChartInstance = null;
+    let schedules = [];
+    let diaries = [];
+    let wall = { bias: '', join: '', cp: '', cpJoin: '', concert: '' };
+    let wallMessages = [];
+    let wallImages = { bias: '', cp: '' };
+    let avatar = '🧸';
+    let nickname = '追星小熊';
+    let selectedMood = '';
+    let selectedWeather = '';
+
+    const now = new Date();
+    const curYear = now.getFullYear();
+    const curMonth = now.getMonth();
+    const todayStr = now.toISOString().slice(0,10);
+    const nowStr = now.toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-');
+
+    // ============================================================
+    //  加载 / 存储
+    // ============================================================
+    function loadData() {
+        const stored = localStorage.getItem('star_tracker');
+        transactions = stored ? JSON.parse(stored) : [
+            { id: Date.now()+1, amount: 120, date: '2026-05-20', category: '追星', note: '专辑', type: 'expense', rating: 5 },
+            { id: Date.now()+2, amount: 50, date: '2026-05-21', category: '餐饮', note: '奶茶', type: 'expense' },
+            { id: Date.now()+3, amount: 200, date: '2026-05-22', category: '兼职', note: '家教', type: 'income' },
+        ];
+        monthlyBudget = parseFloat(localStorage.getItem('monthly_budget')) || 1500;
+        starBudget = parseFloat(localStorage.getItem('star_budget')) || 0;
+        schedules = JSON.parse(localStorage.getItem('schedules') || '[]');
+        diaries = JSON.parse(localStorage.getItem('diaries') || '[]');
+        wall = JSON.parse(localStorage.getItem('wall') || '{"bias":"","join":"","cp":"","cpJoin":"","concert":""}');
+        wallMessages = JSON.parse(localStorage.getItem('wallMessages') || '[]');
+        wallImages = JSON.parse(localStorage.getItem('wallImages') || '{"bias":"","cp":""}');
+        avatar = localStorage.getItem('avatar') || '🧸';
+        nickname = localStorage.getItem('nickname') || '追星小熊';
+
+        document.getElementById('budgetInput').value = monthlyBudget;
+        document.getElementById('starBudgetInput').value = starBudget;
+        document.getElementById('date').value = todayStr;
+        renderAll();
+        updateHeader();
+    }
+
+    function saveData() {
+        localStorage.setItem('star_tracker', JSON.stringify(transactions));
+        localStorage.setItem('monthly_budget', monthlyBudget);
+        localStorage.setItem('star_budget', starBudget);
+        localStorage.setItem('schedules', JSON.stringify(schedules));
+        localStorage.setItem('diaries', JSON.stringify(diaries));
+        localStorage.setItem('wall', JSON.stringify(wall));
+        localStorage.setItem('wallMessages', JSON.stringify(wallMessages));
+        localStorage.setItem('wallImages', JSON.stringify(wallImages));
+        localStorage.setItem('avatar', avatar);
+        localStorage.setItem('nickname', nickname);
+    }
+
+    function updateHeader() {
+        document.getElementById('headerTitle').innerHTML = `🧸 ${nickname}的账本`;
+        document.getElementById('headerSub').innerHTML = '✧ 追星女的消费贴心小助手 ✧';
+        document.getElementById('headerBear').innerText = avatar;
+    }
+
+    // ============================================================
+    //  核心计算 - 动态获取当前月份
+    // ============================================================
+    function getMonthData() {
+        const now2 = new Date();
+        const y = now2.getFullYear();
+        const m = now2.getMonth();
+        return transactions.filter(t => {
+            let d = new Date(t.date);
+            return d.getFullYear() === y && d.getMonth() === m;
+        });
+    }
+
+    function calcStats() {
+        let totalExpense=0, totalIncome=0, starExpense=0;
+        let catMap = new Map();
+        for(let t of getMonthData()) {
+            if(t.type==='expense') {
+                totalExpense += t.amount;
+                catMap.set(t.category, (catMap.get(t.category)||0)+t.amount);
+                if(t.category === '追星') starExpense += t.amount;
+            } else totalIncome += t.amount;
+        }
+        return { totalExpense, totalIncome, catMap, starExpense, otherExpense: totalExpense - starExpense };
+    }
+
+    // ============================================================
+    //  渲染
+    // ============================================================
+    function renderAll() {
+        renderProfile();
+        renderBudget();
+        renderChartAndAdvice();
+        renderRecords();
+        renderWall();
+        renderValue();
+        renderTrend();
+        renderScheduleCalendar();
+        document.getElementById('date').value = todayStr;
+    }
+
+    function renderProfile() {
+        document.getElementById('avatarDisplay').innerText = avatar;
+        document.getElementById('nameDisplay').innerText = nickname;
+        updateHeader();
+    }
+
+    function renderBudget() {
+        let { totalExpense, totalIncome, starExpense, otherExpense } = calcStats();
+        document.getElementById('totalExpense').innerText = totalExpense.toFixed(2);
+        document.getElementById('totalIncome').innerText = totalIncome.toFixed(2);
+        document.getElementById('budgetAmountSpan').innerText = monthlyBudget;
+        let rem = monthlyBudget - totalExpense;
+        document.getElementById('remainingBudget').innerText = rem.toFixed(2);
+        let pct = monthlyBudget===0 ? 0 : Math.min((totalExpense/monthlyBudget)*100,100);
+        let fill = document.getElementById('budgetFill');
+        fill.style.width = pct+'%';
+        fill.className = 'budget-fill' + (pct>90?' danger':(pct>70?' warning':''));
+        fill.innerText = pct>15 ? Math.round(pct)+'%' : '';
+
+        document.getElementById('starExpense').innerText = starExpense.toFixed(2);
+        document.getElementById('starExpenseDetail').innerText = starExpense.toFixed(2);
+        document.getElementById('starBudgetSpan').innerText = starBudget;
+        let sRem = starBudget - starExpense;
+        document.getElementById('starRemaining').innerText = sRem.toFixed(2);
+        let sPct = starBudget===0 ? 0 : Math.min((starExpense/starBudget)*100,100);
+        let sFill = document.getElementById('starBudgetFill');
+        sFill.style.width = sPct+'%';
+        sFill.style.background = sPct>90 ? 'linear-gradient(90deg,#f0a0a0,#e08080)' : 'linear-gradient(90deg,#f0b0c8,#e890b8)';
+
+        document.getElementById('otherExpenseDetail').innerText = otherExpense.toFixed(2);
+        let bal = totalIncome - totalExpense;
+        let el = document.getElementById('monthlyBalance');
+        el.innerText = bal.toFixed(2);
+        el.className = 'num' + (bal<0?' negative':'');
+
+        let alertDiv = document.getElementById('abnormalAlert');
+        let msgs = [];
+        if(totalExpense>monthlyBudget && monthlyBudget>0) msgs.push(`⚠️ 总预算超支 ${(totalExpense-monthlyBudget).toFixed(2)} 元`);
+        if(starBudget>0 && starExpense>starBudget) msgs.push(`🌟 追星专项超支 ${(starExpense-starBudget).toFixed(2)} 元`);
+        if(msgs.length) { alertDiv.style.display='block'; alertDiv.innerHTML=msgs.join(' · '); }
+        else alertDiv.style.display='none';
+    }
+
+    function renderChartAndAdvice() {
+        let { catMap, totalExpense, totalIncome, starExpense, otherExpense } = calcStats();
+        let cats = Array.from(catMap.keys());
+        let vals = cats.map(c=>catMap.get(c));
+        const ctx = document.getElementById('expenseChart').getContext('2d');
+        if(chartInstance) chartInstance.destroy();
+        const pinkColors = ['#f5c8d8', '#f0b8c8', '#e8a8b8', '#f0c0d0', '#e8b8c0', '#f5d0d8', '#f0c8d0', '#e8b0c0'];
+        if(cats.length===0) {
+            chartInstance = new Chart(ctx, { type:'pie', data:{ labels:['暂无支出'], datasets:[{ data:[1], backgroundColor:['#d4ecf7'] }] }, options:{ responsive:true, plugins:{legend:{position:'bottom',labels:{boxWidth:8,font:{size:9}}}} } });
+        } else {
+            chartInstance = new Chart(ctx, { type:'pie', data:{ labels:cats, datasets:[{ data:vals, backgroundColor: pinkColors.slice(0, cats.length) }] }, options:{ responsive:true, plugins:{legend:{position:'bottom',labels:{boxWidth:8,font:{size:9}}}} } });
+        }
+        document.getElementById('statsSummary').innerHTML = `🐾 总支出 ¥${totalExpense.toFixed(2)} · 追星 ¥${starExpense.toFixed(2)} (${totalExpense>0?(starExpense/totalExpense*100).toFixed(1):0}%)`;
+
+        let starPct = totalExpense>0 ? (starExpense/totalExpense*100) : 0;
+        let inc = totalIncome;
+        let bal = inc - totalExpense;
+        let steps = [];
+        let careWords = ['小熊提醒你 💙', '追星小熊想对你说 🐾', '要对自己好一点哦 ✨', '理性追星，快乐加倍 🌟'];
+        let care = careWords[Math.floor(Math.random()*careWords.length)];
+
+        if(starPct>50) steps.push(`🔻 追星占比 ${starPct.toFixed(1)}%，建议下月减少约 ${(starExpense-totalExpense*0.4).toFixed(0)} 元，控制在总支出40%以内`);
+        else if(starPct>30) steps.push(`📉 追星占比 ${starPct.toFixed(1)}%，建议控制在30%以内，约 ${(totalExpense*0.3).toFixed(0)} 元`);
+        else steps.push(`✅ 追星比例合理，继续保持~ 你很棒！`);
+
+        if(starExpense>inc && inc>0) steps.push(`⚠️ 追星超收入 ${(starExpense-inc).toFixed(0)} 元，建议增加兼职或减少开销，别让自己太累哦`);
+        if(starBudget===0 && starExpense>0) steps.push(`💎 建议设置追星预算约 ${(starExpense*0.8).toFixed(0)} 元，这样心里更有数`);
+        if(bal<0) steps.push(`⚠️ 本月结余为负 ${(-bal).toFixed(0)} 元，小熊抱抱你，下月一起加油！`);
+        else if(bal>=500) steps.push(`🎉 结余 ${bal.toFixed(0)} 元，可以存一部分作为追星基金，离演唱会更近一步！`);
+        else if(bal>=100) steps.push(`💖 结余 ${bal.toFixed(0)} 元，攒一攒就能去看爱豆啦！`);
+
+        document.getElementById('aiAdvice').innerHTML = `<div style="background:#f0f8ff;border-radius:12px;padding:8px 10px;margin-bottom:6px;">🐾 ${care}</div>` + steps.map(s=>`• ${s}`).join('<br>');
+
+        let score = 100;
+        if(starPct>50) score-=25; else if(starPct>30) score-=10;
+        if(starExpense>inc && inc>0) score-=20;
+        if(starBudget>0 && starExpense>starBudget) score-=20;
+        if(bal<0) score-=15;
+        score = Math.max(0,score);
+        let txt = score>=80?'🌟 优秀！理智追星小熊~':(score>=60?'👍 良好，继续加油！':(score>=40?'😊 一般，注意调整哦':'💪 需要调整，小熊陪着你'));
+        document.getElementById('healthScoreBox').innerHTML = `🏆 ${score}分 · ${txt}`;
+    }
+
+    function renderTrend() {
+        const ctx = document.getElementById('trendChart').getContext('2d');
+        if(trendChartInstance) trendChartInstance.destroy();
+        const now2 = new Date();
+        const y = now2.getFullYear();
+        const m = String(now2.getMonth()+1).padStart(2,'0');
+        const daysInMonth = new Date(y, now2.getMonth()+1, 0).getDate();
+        let days = Array.from({length:daysInMonth},(_,i)=>i+1);
+        let labels = days.map(d => `${m}/${String(d).padStart(2,'0')}`);
+        let data = days.map(d => {
+            let ds = `${y}-${m}-${String(d).padStart(2,'0')}`;
+            return getMonthData().filter(t=>t.date===ds && t.type==='expense').reduce((s,e)=>s+e.amount,0);
+        });
+        trendChartInstance = new Chart(ctx, {
+            type:'line',
+            data:{ labels, datasets:[{ label:'每日支出', data, borderColor:'#5bb0d4', backgroundColor:'rgba(91,176,212,0.08)', fill:true, tension:0.25, pointRadius:2, pointBackgroundColor:'#5bb0d4' }] },
+            options:{ responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true,grid:{display:false}},x:{grid:{display:false},ticks:{font:{size:7}}}} }
+        });
+    }
+
+    function renderRecords() {
+        let el = document.getElementById('recordList');
+        let sorted = [...transactions].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,10);
+        if(!sorted.length) { el.innerHTML='<div class="text-sm" style="padding:6px 0;">还没有记录呢 🐾</div>'; return; }
+        el.innerHTML = sorted.map(t => {
+            let ratingDisplay = t.category === '追星' && t.rating ? `⭐${t.rating}` : '';
+            return `<div class="record-item ${t.type}">
+                <div><strong>${t.type==='expense'?'💰支出':'💵收入'}</strong> ¥${t.amount.toFixed(2)} · ${t.category} · ${t.date} ${ratingDisplay}</div>
+                <button class="del" data-id="${t.id}">✕</button>
+            </div>`;
+        }).join('');
+        el.querySelectorAll('.del').forEach(b=>b.addEventListener('click', function() {
+            let id = parseInt(this.dataset.id);
+            transactions = transactions.filter(t=>t.id!==id);
+            saveData(); renderAll();
+        }));
+    }
+
+    function renderWall() {
+        let el = document.getElementById('wallDisplay');
+        let w = wall;
+        let biasImg = wallImages.bias ? `<img src="${wallImages.bias}" style="width:18px;height:18px;border-radius:30px;vertical-align:middle;">` : '';
+        let cpImg = wallImages.cp ? `<img src="${wallImages.cp}" style="width:18px;height:18px;border-radius:30px;vertical-align:middle;">` : '';
+        if(!w.bias && !w.join && !w.cp && !w.cpJoin && !w.concert) {
+            el.innerHTML = '🐾 还没有填写追星墙，快来介绍自己吧！';
+        } else {
+            el.innerHTML = `💗 心肝：${biasImg} ${w.bias||'未填'} · 📅 ${w.join||'未填'}<br>💑 家产：${cpImg} ${w.cp||'未填'} · 📅 ${w.cpJoin||'未填'}<br>🎤 演唱会：${w.concert||'未填'}`;
+        }
+        document.getElementById('wallBias').value = w.bias;
+        document.getElementById('wallJoin').value = w.join;
+        document.getElementById('wallCp').value = w.cp;
+        document.getElementById('wallCpJoin').value = w.cpJoin;
+        document.getElementById('wallConcert').value = w.concert;
+
+        if(wallImages.bias) {
+            document.getElementById('wallBiasAvatar').innerHTML = `<img src="${wallImages.bias}" style="width:100%;height:100%;object-fit:cover;border-radius:30px;">`;
+        } else {
+            document.getElementById('wallBiasAvatar').innerHTML = '📷';
+        }
+        if(wallImages.cp) {
+            document.getElementById('wallCpAvatar').innerHTML = `<img src="${wallImages.cp}" style="width:100%;height:100%;object-fit:cover;border-radius:30px;">`;
+        } else {
+            document.getElementById('wallCpAvatar').innerHTML = '📷';
+        }
+
+        let msgEl = document.getElementById('wallMessages');
+        if(!wallMessages.length) { msgEl.innerHTML='<div class="text-sm">💗 还没有留言，快来留下你的应援！</div>'; return; }
+        msgEl.innerHTML = wallMessages.map((m, idx) => `
+            <div class="wall-msg-item">
+                <div class="msg-time">${m.time || m.date} <button class="del-msg" data-idx="${idx}" style="background:none;border:none;color:#c0c0c0;cursor:pointer;float:right;font-size:11px;">✕</button></div>
+                <div>💬 ${m.text}</div>
+            </div>
+        `).join('');
+        msgEl.querySelectorAll('.del-msg').forEach(b=>b.addEventListener('click', function() {
+            let idx = parseInt(this.dataset.idx);
+            wallMessages.splice(idx,1);
+            saveData();
+            renderWall();
+        }));
+    }
+
+    // ===== 性价比渲染 (在统计页) =====
+    function renderValue() {
+        let el = document.getElementById('valueDisplay');
+        let starTransactions = transactions.filter(t => t.category === '追星' && t.type === 'expense');
+        if(starTransactions.length === 0) {
+            el.innerHTML = '🐾 还没有追星消费记录，记一笔追星支出并打分吧！';
+            return;
+        }
+        let sorted = [...starTransactions].sort((a,b) => (b.rating||0) - (a.rating||0));
+        let best = sorted[0];
+        let starStr = best.rating ? '⭐'.repeat(best.rating) : '未评分';
+        let html = `<div style="background:#e8f4fd;border-radius:14px;padding:8px 12px;margin-bottom:8px;">
+            🏆 本月性价比最高：<strong>${best.note || best.category}</strong> ¥${best.amount.toFixed(2)} ${starStr}
+        </div>`;
+        html += '<div style="font-size:11px;color:#6a8aa0;margin-bottom:4px;">点击⭐为追星消费打分：</div>';
+        sorted.forEach((t) => {
+            let idx = transactions.indexOf(t);
+            let rating = t.rating || 0;
+            // 生成5个星星，已打分实心，未打分空心
+            let starsHtml = '';
+            for (let i=1; i<=5; i++) {
+                let filled = i <= rating;
+                starsHtml += `<button class="stars-btn ${filled ? '' : 'empty'}" data-idx="${idx}" data-rating="${i}">${filled ? '⭐' : '☆'}</button>`;
+            }
+            html += `<div class="value-item">
+                <span style="flex:1;">${t.date} · ${t.note || t.category} ¥${t.amount.toFixed(2)}</span>
+                <span>${starsHtml}</span>
+            </div>`;
+        });
+        el.innerHTML = html;
+
+        el.querySelectorAll('.stars-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                let idx = parseInt(this.dataset.idx);
+                let rating = parseInt(this.dataset.rating);
+                if (transactions[idx]) {
+                    transactions[idx].rating = rating;
+                    saveData();
+                    renderAll();
+                }
+            });
+        });
+    }
+
+    // ===== 行程日历 =====
+    function renderScheduleCalendar() {
+        let calEl = document.getElementById('scheduleCalendar');
+        const now2 = new Date();
+        const y = now2.getFullYear();
+        const m = now2.getMonth();
+        let daysInMonth = new Date(y, m+1, 0).getDate();
+        let firstDay = new Date(y, m, 1).getDay();
+        let html = '<div class="schedule-grid">';
+        ['日','一','二','三','四','五','六'].forEach(d => html+=`<div class="day-label">${d}</div>`);
+        for(let i=0;i<firstDay;i++) html+=`<div class="day"></div>`;
+        for(let d=1; d<=daysInMonth; d++) {
+            let ds = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            let dayEvents = schedules.filter(s => s.date === ds);
+            let has = dayEvents.length > 0;
+            let text = has ? dayEvents.map(s=>s.text).join(' ').slice(0,6) : '';
+            html += `<div class="day${has?' has-event':''}" data-date="${ds}">
+                        ${d}
+                        ${has ? `<span class="event-text">${text}</span>` : ''}
+                    </div>`;
+        }
+        html += '</div>';
+        calEl.innerHTML = html;
+        calEl.querySelectorAll('.day.has-event').forEach(el => {
+            el.addEventListener('click', function() {
+                let date = this.dataset.date;
+                openScheduleModal(date);
+            });
+        });
+        calEl.querySelectorAll('.day').forEach(el => {
+            if(!el.classList.contains('day-label')) {
+                el.addEventListener('click', function() {
+                    let date = this.dataset.date || `${y}-${String(m+1).padStart(2,'0')}-${String(1).padStart(2,'0')}`;
+                    openScheduleModal(date);
+                });
+            }
+        });
+    }
+
+    function openScheduleModal(date) {
+        let dayEvents = schedules.filter(s => s.date === date);
+        let modal = document.getElementById('modalOverlay');
+        document.getElementById('modalTitle').innerHTML = `📅 ${date} 行程`;
+        let html = '';
+        if(dayEvents.length) {
+            html += dayEvents.map((s, idx) => `<div style="background:#f5faff;border-radius:14px;padding:8px 10px;margin-bottom:4px;">• ${s.text} <button class="del-schedule" data-idx="${schedules.indexOf(s)}" style="background:none;border:none;color:#c0c0c0;float:right;cursor:pointer;">✕</button></div>`).join('');
+        } else {
+            html += '<div class="text-sm">📌 这一天还没有行程</div>';
+        }
+        html += `<div class="form-row" style="margin-top:8px;">
+                    <div class="field"><input type="text" id="modalScheduleInput" placeholder="添加行程"></div>
+                    <div class="field" style="flex:0.3;"><button class="btn btn-pink" id="modalAddScheduleBtn" data-date="${date}" style="padding:6px;">+</button></div>
+                 </div>`;
+        document.getElementById('modalBody').innerHTML = html;
+        modal.classList.add('show');
+
+        modal.querySelectorAll('.del-schedule').forEach(btn => {
+            btn.addEventListener('click', function() {
+                let idx = parseInt(this.dataset.idx);
+                schedules.splice(idx,1);
+                saveData();
+                renderAll();
+                openScheduleModal(date);
+            });
+        });
+
+        document.getElementById('modalAddScheduleBtn').addEventListener('click', function() {
+            let input = document.getElementById('modalScheduleInput');
+            let text = input.value.trim();
+            if(!text) { alert("输入行程内容 🐾"); return; }
+            let targetDate = this.dataset.date;
+            schedules.push({ date: targetDate, text });
+            saveData();
+            renderAll();
+            openScheduleModal(targetDate);
+            input.value = '';
+        });
+    }
+
+    // ===== 日记子页面 =====
+    function renderDiaryList() {
+        let body = document.getElementById('diarySubBody');
+        if(!diaries.length) {
+            body.innerHTML = '<div class="text-sm" style="padding:20px 0;text-align:center;">📖 还没有日记，点击右上角➕写一篇吧</div>';
+            return;
+        }
+        body.innerHTML = [...diaries].reverse().map((d, idx) => `
+            <div class="diary-entry">
+                <button class="del" data-idx="${diaries.length-1-idx}">✕</button>
+                <div class="diary-meta">${d.date} · ${d.mood||'😊'} ${d.weather||''} <span class="privacy-tag">${d.privacy||'公开'}</span></div>
+                <div class="diary-text">${d.text}</div>
+            </div>
+        `).join('');
+        body.querySelectorAll('.del').forEach(b=>b.addEventListener('click', function() {
+            let idx = parseInt(this.dataset.idx);
+            diaries.splice(idx,1);
+            saveData();
+            renderDiaryList();
+            renderAll();
+        }));
+    }
+
+    function openDiarySubPage() {
+        document.getElementById('diarySubPage').classList.add('active');
+        renderDiaryList();
+        document.querySelector('.bottom-nav').style.display = 'none';
+        document.querySelector('.header .back-btn').style.display = 'block';
+        document.getElementById('pageContainer').style.overflow = 'hidden';
+    }
+
+    function closeDiarySubPage() {
+        document.getElementById('diarySubPage').classList.remove('active');
+        document.querySelector('.bottom-nav').style.display = 'flex';
+        document.querySelector('.header .back-btn').style.display = 'none';
+        document.getElementById('pageContainer').style.overflow = 'auto';
+    }
+
+    function openDiaryWriteSubPage() {
+        document.getElementById('diaryWriteSubPage').classList.add('active');
+        document.querySelectorAll('#diaryWriteMoodGrid .mood').forEach(x=>x.classList.remove('selected'));
+        document.querySelectorAll('#diaryWriteWeatherGrid .w').forEach(x=>x.classList.remove('selected'));
+        document.getElementById('diaryWriteInput').value = '';
+        document.getElementById('diaryWritePrivacy').value = '公开';
+    }
+
+    function closeDiaryWriteSubPage() {
+        document.getElementById('diaryWriteSubPage').classList.remove('active');
+    }
+
+    // ============================================================
+    //  功能函数
+    // ============================================================
+    function addTransaction(amount,date,category,note,type,rating) {
+        if(isNaN(amount)||amount<=0) { alert("请输入有效金额 🐾"); return false; }
+        let obj = { id:Date.now(), amount, date, category, note:note||'', type };
+        if(category === '追星' && type === 'expense' && rating) {
+            obj.rating = parseInt(rating);
+        }
+        transactions.push(obj);
+        saveData(); renderAll();
+        return true;
+    }
+
+    function parseNL(text) {
+        let lower = text.toLowerCase();
+        let m = lower.match(/(\d+(?:\.\d+)?)/);
+        if(!m) return null;
+        let amount = parseFloat(m[1]);
+        let category = '娱乐', type='expense', note=text.slice(0,30);
+        if(lower.includes('生活费')||lower.includes('工资')||lower.includes('赚')||lower.includes('收入')||lower.includes('兼职')||lower.includes('家教')) {
+            type='income';
+            if(lower.includes('生活费')) category='生活费';
+            else if(lower.includes('兼职')||lower.includes('家教')) category='兼职';
+            else category='其他收入';
+        } else {
+            if(lower.includes('追星')||lower.includes('小卡')||lower.includes('专辑')||lower.includes('门票')||lower.includes('演唱会')) category='追星';
+            else if(lower.includes('餐饮')||lower.includes('饭')||lower.includes('奶茶')) category='餐饮';
+            else if(lower.includes('交通')||lower.includes('打车')||lower.includes('地铁')) category='交通';
+            else if(lower.includes('学习')||lower.includes('书')) category='学习';
+            else if(lower.includes('住房')||lower.includes('房租')) category='住房';
+        }
+        return { amount, category, type, note };
+    }
+
+    // ============================================================
+    //  事件绑定
+    // ============================================================
+    document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click', function() {
+        // 移除所有 active 和 bounce
+        document.querySelectorAll('.nav-item').forEach(x=>{
+            x.classList.remove('active', 'bounce');
+        });
+        this.classList.add('active', 'bounce');
+        // 0.3s 后移除 bounce 动画
+        setTimeout(() => {
+            this.classList.remove('bounce');
+        }, 300);
+
+        // 切换页面
+        document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+        document.getElementById(this.dataset.page).classList.add('active');
+        closeDiarySubPage();
+        closeDiaryWriteSubPage();
+        // 切到统计页刷新性价比
+        if(this.dataset.page === 'page-stats') {
+            renderValue();
+        }
+    }));
+
+    document.getElementById('globalBackBtn').addEventListener('click', function() {
+        if(document.getElementById('diaryWriteSubPage').classList.contains('active')) {
+            closeDiaryWriteSubPage();
+        } else if(document.getElementById('diarySubPage').classList.contains('active')) {
+            closeDiarySubPage();
+        }
+    });
+
+    document.getElementById('avatarDisplay').addEventListener('click', function() {
+        let p = document.getElementById('avatarPicker');
+        p.style.display = p.style.display==='none'?'block':'none';
+    });
+    document.querySelectorAll('.avatar-option').forEach(el => {
+        el.addEventListener('click', function() {
+            avatar = this.dataset.avatar;
+            saveData(); renderAll();
+            document.getElementById('avatarPicker').style.display = 'none';
+        });
+    });
+
+    document.getElementById('nameDisplay').addEventListener('click', function() {
+        let e = document.getElementById('nameEditor');
+        e.style.display = e.style.display==='none'?'block':'none';
+        document.getElementById('nameInput').value = nickname;
+    });
+    document.getElementById('saveNameBtn').addEventListener('click', function() {
+        let v = document.getElementById('nameInput').value.trim();
+        if(v) { nickname = v; saveData(); renderAll(); }
+        document.getElementById('nameEditor').style.display = 'none';
+    });
+
+    document.getElementById('wallBiasAvatar').addEventListener('click', function(e) {
+        e.stopPropagation();
+        let input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.onchange = function(ev) {
+            let file = ev.target.files[0];
+            if(!file) return;
+            let reader = new FileReader();
+            reader.onload = function(ev2) {
+                wallImages.bias = ev2.target.result;
+                saveData();
+                renderWall();
+            };
+            reader.readAsDataURL(file);
+        };
+        input.click();
+    });
+    document.getElementById('wallCpAvatar').addEventListener('click', function(e) {
+        e.stopPropagation();
+        let input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.onchange = function(ev) {
+            let file = ev.target.files[0];
+            if(!file) return;
+            let reader = new FileReader();
+            reader.onload = function(ev2) {
+                wallImages.cp = ev2.target.result;
+                saveData();
+                renderWall();
+            };
+            reader.readAsDataURL(file);
+        };
+        input.click();
+    });
+
+    document.getElementById('saveWallBtn').addEventListener('click', function() {
+        wall.bias = document.getElementById('wallBias').value.trim();
+        wall.join = document.getElementById('wallJoin').value.trim();
+        wall.cp = document.getElementById('wallCp').value.trim();
+        wall.cpJoin = document.getElementById('wallCpJoin').value.trim();
+        wall.concert = document.getElementById('wallConcert').value.trim();
+        saveData(); renderWall();
+        alert('追星墙已保存 💗');
+    });
+    document.getElementById('wallMsgBtn').addEventListener('click', function() {
+        let text = document.getElementById('wallMsgInput').value.trim();
+        if(!text) { alert("写点应援留言吧 💗"); return; }
+        const now2 = new Date();
+        const timeStr = now2.toLocaleString('zh-CN', { hour12: false });
+        wallMessages.push({ date: todayStr, time: timeStr, text });
+        saveData(); renderWall();
+        document.getElementById('wallMsgInput').value = '';
+    });
+
+    document.getElementById('openDiaryBtn').addEventListener('click', function() {
+        openDiarySubPage();
+    });
+
+    document.getElementById('diaryBackBtn').addEventListener('click', function() {
+        closeDiarySubPage();
+    });
+
+    document.getElementById('diaryAddBtn').addEventListener('click', function() {
+        openDiaryWriteSubPage();
+    });
+
+    document.getElementById('diaryWriteBackBtn').addEventListener('click', function() {
+        closeDiaryWriteSubPage();
+    });
+
+    document.getElementById('diaryWriteSaveBtn').addEventListener('click', function() {
+        let text = document.getElementById('diaryWriteInput').value.trim();
+        if(!text) { alert("写点什么呢 📖"); return; }
+        let mood = document.querySelector('#diaryWriteMoodGrid .mood.selected')?.dataset.mood || '😊';
+        let weather = document.querySelector('#diaryWriteWeatherGrid .w.selected')?.dataset.weather || '';
+        let privacy = document.getElementById('diaryWritePrivacy').value;
+        const now2 = new Date();
+        const timeStr = now2.toLocaleString('zh-CN', { hour12: false });
+        diaries.push({ date: timeStr, text, mood, weather, privacy });
+        saveData();
+        closeDiaryWriteSubPage();
+        renderDiaryList();
+        renderAll();
+    });
+
+    document.querySelectorAll('#diaryWriteMoodGrid .mood').forEach(el => {
+        el.addEventListener('click', function() {
+            document.querySelectorAll('#diaryWriteMoodGrid .mood').forEach(x=>x.classList.remove('selected'));
+            this.classList.add('selected');
+        });
+    });
+    document.querySelectorAll('#diaryWriteWeatherGrid .w').forEach(el => {
+        el.addEventListener('click', function() {
+            document.querySelectorAll('#diaryWriteWeatherGrid .w').forEach(x=>x.classList.remove('selected'));
+            this.classList.add('selected');
+        });
+    });
+
+    document.getElementById('addScheduleBtn').addEventListener('click', function() {
+        let val = document.getElementById('scheduleInput').value.trim();
+        if(!val) { alert("输入行程内容 🐾"); return; }
+        const now2 = new Date();
+        const y = now2.getFullYear();
+        const m = String(now2.getMonth()+1).padStart(2,'0');
+        let m2 = val.match(/(\d{1,2})\.(\d{1,2})/);
+        let date = m2 ? `${y}-${String(m2[1]).padStart(2,'0')}-${String(m2[2]).padStart(2,'0')}` : todayStr;
+        schedules.push({ date, text: val });
+        saveData(); renderAll();
+        document.getElementById('scheduleInput').value = '';
+    });
+
+    document.getElementById('parseBtn').addEventListener('click', function() {
+        let raw = document.getElementById('nlInput').value.trim();
+        if(!raw) { alert("输入自然语言 🐾"); return; }
+        let p = parseNL(raw);
+        if(!p) { alert("没识别到金额，试试包含数字 🐾"); return; }
+        let rating = p.category === '追星' && p.type === 'expense' ? 5 : undefined;
+        addTransaction(p.amount, todayStr, p.category, raw, p.type, rating);
+        document.getElementById('nlInput').value = '';
+    });
+    document.getElementById('addBtn').addEventListener('click', function() {
+        let amt = parseFloat(document.getElementById('amount').value);
+        if(isNaN(amt)) { alert("请输入金额 🐾"); return; }
+        let cat = document.getElementById('category').value;
+        let type = document.getElementById('type').value;
+        let rating = (cat === '追星' && type === 'expense') ? document.getElementById('starRating')?.value || undefined : undefined;
+        addTransaction(amt, document.getElementById('date').value, cat, document.getElementById('note').value, type, rating);
+        document.getElementById('amount').value = '';
+        document.getElementById('note').value = '';
+    });
+
+    document.getElementById('setBudgetBtn').addEventListener('click', function() {
+        let v = parseFloat(document.getElementById('budgetInput').value);
+        monthlyBudget = (isNaN(v)||v<0)?0:v;
+        saveData(); renderAll();
+    });
+    document.getElementById('setStarBudgetBtn').addEventListener('click', function() {
+        let v = parseFloat(document.getElementById('starBudgetInput').value);
+        starBudget = (isNaN(v)||v<0)?0:v;
+        saveData(); renderAll();
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', function() {
+        let data = transactions.map(t => `${t.date},${t.category},${t.type},${t.amount},${t.note||''},${t.rating||''}`).join('\n');
+        let blob = new Blob(['日期,类别,类型,金额,备注,快乐指数\n'+data], {type:'text/csv'});
+        let a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `小熊账本_${todayStr}.csv`;
+        a.click();
+    });
+    document.getElementById('clearAllBtn').addEventListener('click', function() {
+        if(confirm("🐾 确定要清空所有数据吗？")) {
+            transactions = []; monthlyBudget=1500; starBudget=0; schedules=[]; diaries=[]; wall={bias:'',join:'',cp:'',cpJoin:'',concert:''}; wallMessages=[]; wallImages={bias:'',cp:''};
+            localStorage.clear();
+            document.getElementById('budgetInput').value = 1500;
+            document.getElementById('starBudgetInput').value = 0;
+            renderAll();
+        }
+    });
+
+    document.getElementById('modalClose').addEventListener('click', function() {
+        document.getElementById('modalOverlay').classList.remove('show');
+    });
+    document.getElementById('modalOverlay').addEventListener('click', function(e) {
+        if(e.target===this) this.classList.remove('show');
+    });
+
+    // ============================================================
+    //  启动
+    // ============================================================
+    loadData();
+</script>
+</body>
+</html>
